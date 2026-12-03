@@ -8,6 +8,7 @@ each piece is a single, dependency-free HTML file.
 | Piece | Path | Notes |
 |-------|------|-------|
 | Lily  | [`pieces/lily/`](pieces/lily/index.html) | The starting point — original sketch from [Kenzamn/lily](https://github.com/Kenzamn/lily) |
+| Tulip | [`pieces/tulip/`](pieces/tulip/index.html) | Bouquet of tulips: tepals swept around the axis, six varieties (red, flame, pink, purple, white picotee, bud), satin sheen |
 
 ## Running
 
