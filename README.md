@@ -1,0 +1,37 @@
+# point-garden
+
+Plants (and other things) drawn as WebGL point clouds and glowing line strands —
+each piece is a single, dependency-free HTML file.
+
+## Pieces
+
+| Piece | Path | Notes |
+|-------|------|-------|
+| Lily  | [`pieces/lily/`](pieces/lily/index.html) | The starting point — original sketch from [Kenzamn/lily](https://github.com/Kenzamn/lily) |
+
+## Running
+
+Open any `index.html` directly in a browser, or serve the folder:
+
+```bash
+python -m http.server 5191
+# → http://localhost:5191/pieces/lily/
+```
+
+Press space to pause the animation.
+
+## How it works
+
+Every piece follows the same recipe:
+
+1. A seeded random generator samples points over parametric surfaces
+   (petals, stems, bark tubes…) and bakes shading into each point's colour.
+2. Short line segments ("hairs") add strands, needles and highlights.
+3. A vertex shader adds a gentle flow/wobble so the whole thing breathes.
+
+## Credits
+
+`pieces/lily/index.html` is the unmodified original by
+[Kenzamn](https://github.com/Kenzamn/lily). The upstream repository does not
+declare a license, so that file stays the author's work; the other pieces were
+built on top of its technique.
