@@ -7,10 +7,18 @@
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #dl{position:fixed;right:18px;bottom:18px;z-index:2;font:500 13px/1 system-ui,sans-serif;letter-spacing:.02em;color:#ece8df;
+      background:rgba(18,18,18,.72);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:11px 18px;cursor:pointer;
+      backdrop-filter:blur(6px);transition:background .2s,border-color .2s,transform .12s}
+  #dl:hover{background:rgba(42,42,42,.88);border-color:rgba(255,255,255,.3)}
+  #dl:active{transform:scale(.97)}
+  #dl:focus-visible{outline:2px solid #9fc27a;outline-offset:3px}
+  #dl:disabled{opacity:.6;cursor:progress}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<button id="dl" type="button">Descargar 3D (.glb)</button>
 <script>
 
 const TAU = Math.PI * 2;
@@ -36,6 +44,7 @@ const HALF = norm([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
 
 const PTS = [], HAIR = [], CONN = [];
 const surfSamples = [];
+const MESH = { tubes: [], clumps: [], needles: [], pot: null };   // the same geometry, kept for the .glb export
 function put(arr, p, c, v, seed, flag) { arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag); }
 function shade(c, n, base = 0.28, spk = 0.25, sp = 22, grain = 0.3) {
   const diff = Math.max(0, dot(n, LIGHT));
@@ -70,6 +79,7 @@ function makeSpine(ctrl, n = 120) {
   };
 }
 function addTube(sp, rFn, colFn, count, o = {}) {
+  MESH.tubes.push({ sp, rFn, colFn, o });
   let rmax = 1e-6; for (let i = 0; i <= 50; i++) rmax = Math.max(rmax, rFn(i / 50));
   let made = 0, g = 0;
   while (made < count && g++ < count * 12) {
@@ -100,6 +110,7 @@ function bark(s, th, shari, twist = 7) {
 const LEAF = { d: [0.03, 0.12, 0.07], m: [0.13, 0.32, 0.14], l: [0.42, 0.64, 0.28] };
 function addClump(c, r, squash, nP, nN) {
   const ph = rnd(0, TAU);
+  MESH.clumps.push({ c, r, squash, ph });
   for (let i = 0; i < nP; i++) {
     const y = rnd(-1, 1), th = rnd(0, TAU), rr = Math.sqrt(1 - y * y), x = rr * Math.cos(th), z = rr * Math.sin(th);
     let yy = y; if (yy < -0.3) yy = -0.3 + (yy + 0.3) * 0.3;     // flattened underside
@@ -121,8 +132,10 @@ function addClump(c, r, squash, nP, nN) {
     const d = norm([x + rnd(-.7, .7), y / squash + 0.2 + rnd(-.5, .5), z + rnd(-.7, .7)]);
     const len = rnd(0.016, 0.042) * (rand() < 0.06 ? 1.8 : 1), V = mul(d, len), seed = rand();
     const lit = 0.6 + 0.6 * Math.max(0, dot(d, LIGHT));
-    put(HAIR, p, [0.07, 0.2, 0.09].map(v => v * lit), V, seed, 0);
-    put(HAIR, p, mix3([0.28, 0.52, 0.24], [0.62, 0.8, 0.42], rand() * 0.6).map(v => Math.min(1, v * lit)), V, seed, 1);
+    const cb = [0.07, 0.2, 0.09].map(v => v * lit);
+    const ct = mix3([0.28, 0.52, 0.24], [0.62, 0.8, 0.42], rand() * 0.6).map(v => Math.min(1, v * lit));
+    put(HAIR, p, cb, V, seed, 0); put(HAIR, p, ct, V, seed, 1);
+    MESH.needles.push({ p, V, cb, ct });
   }
 }
 
@@ -179,6 +192,12 @@ function addPot(Wp, Dp, yT, yB) {
     return mix3(c, [0.36, 0.25, 0.19], 1 - smooth(0.05, 0.09, h));            // bare clay at the foot
   };
   const prof = h => 0.93 + 0.07 * h + 0.03 * smooth(0.86, 0.92, h);
+  const soil = (x, z) => {
+    const m = Math.sin(x * 7 + 1) * Math.sin(z * 9 + 2) + 0.5 * Math.sin(x * 17 + z * 11) + 0.6 * Math.exp(-((x - 0.15) ** 2 + z * z) / 0.15);
+    const moss = smooth(-0.15, 0.35, m);
+    return { m, moss, y: yT - 0.02 + 0.035 * moss * smooth(-0.1, 1, m) };
+  };
+  MESH.pot = { onRim, per, prof, glaze, soil, Wp, Dp, yT, yB, pebbles: [] };
   for (let i = 0; i < 52000; i++) {
     const u = rand(), h = rand(), R = onRim(u * per), sc = prof(h);
     const p = [R.x * sc, yB + h * (yT - yB), R.z * sc];
@@ -206,9 +225,8 @@ function addPot(Wp, Dp, yT, yB) {
   const inside = (x, z, k) => Math.pow(Math.abs(x / (Wp * k)), n) + Math.pow(Math.abs(z / (Dp * k)), n) < 1;
   for (let i = 0, g = 0; i < 16000 && g < 80000; g++) {
     const x = rnd(-Wp, Wp), z = rnd(-Dp, Dp); if (!inside(x, z, 0.9)) continue; i++;
-    const m = Math.sin(x * 7 + 1) * Math.sin(z * 9 + 2) + 0.5 * Math.sin(x * 17 + z * 11) + 0.6 * Math.exp(-((x - 0.15) ** 2 + z * z) / 0.15);
-    const moss = smooth(-0.15, 0.35, m);
-    const p = [x, yT - 0.02 + 0.035 * moss * smooth(-0.1, 1, m), z];
+    const { m, moss, y } = soil(x, z);
+    const p = [x, y, z];
     let c = mix3([0.20, 0.14, 0.10].map(v => v * rnd(0.6, 1.3)), mix3([0.16, 0.34, 0.09], [0.42, 0.58, 0.18], rand() * 0.6), moss);
     put(PTS, p, shade(c, norm([0.1 * Math.sin(x * 20), 1, 0.1 * Math.cos(z * 20)]), 0.3, 0.04, 8, 0.4), [0, 0, 0], rand(), 0);
     if (moss > 0.6 && rand() < 0.12) {
@@ -219,6 +237,7 @@ function addPot(Wp, Dp, yT, yB) {
   for (let k = 0; k < 9; k++) {
     let cx, cz; do { cx = rnd(-Wp, Wp) * 0.8; cz = rnd(-Dp, Dp) * 0.8; } while (Math.hypot(cx - 0.15, cz) < 0.35);
     const r = rnd(0.025, 0.055), g = rnd(0.45, 0.75);
+    MESH.pot.pebbles.push({ cx, cz, r, g });
     for (let i = 0; i < 260; i++) {
       const y = rnd(0, 1), th = rnd(0, TAU), rr = Math.sqrt(1 - y * y), n = [rr * Math.cos(th), y, rr * Math.sin(th)];
       put(PTS, [cx + n[0] * r * 1.3, yT - 0.01 + n[1] * r * 0.7, cz + n[2] * r], shade([g, g * 0.97, g * 0.92], n, 0.3, 0.2, 20), [0, 0, 0], rand(), 0);
@@ -282,6 +301,160 @@ function buildScene() {
 }
 buildScene();
 
+// ── Export: rebuild the same geometry as triangle meshes and write a binary glTF (.glb) ──
+function exportGLB() {
+  const lin = x => Math.pow(clamp(x), 2.2);                    // vertex colours in glTF are linear
+  const BK = {}; for (const m of ['bark', 'leaf', 'glaze', 'ground']) BK[m] = { P: [], N: [], C: [], I: [] };
+  const vtx = (b, p, n, c) => {
+    const nn = norm(n);
+    b.P.push(p[0], p[1], p[2]); b.N.push(nn[0], nn[1], nn[2]);
+    b.C.push(Math.round(lin(c[0]) * 255), Math.round(lin(c[1]) * 255), Math.round(lin(c[2]) * 255), 255);
+    return b.P.length / 3 - 1;
+  };
+  const tri = (b, i0, i1, i2) => {                              // wind every triangle to face along its normals
+    const P = b.P, N = b.N, a = [P[i0 * 3], P[i0 * 3 + 1], P[i0 * 3 + 2]];
+    const e1 = [P[i1 * 3] - a[0], P[i1 * 3 + 1] - a[1], P[i1 * 3 + 2] - a[2]], e2 = [P[i2 * 3] - a[0], P[i2 * 3 + 1] - a[1], P[i2 * 3 + 2] - a[2]];
+    const fn = cross(e1, e2), vn = [0, 1, 2].map(q => N[i0 * 3 + q] + N[i1 * 3 + q] + N[i2 * 3 + q]);
+    if (dot(fn, vn) < 0) b.I.push(i0, i2, i1); else b.I.push(i0, i1, i2);
+  };
+  const grid = (b, nu, nv, fn) => {                             // fn(i, j) -> [position, normal, colour]
+    const base = b.P.length / 3;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [p, n, c] = fn(i, j); vtx(b, p, n, c); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const a = base + i * (nv + 1) + j, d = a + nv + 1;
+      tri(b, a, d, a + 1); tri(b, a + 1, d, d + 1);
+    }
+  };
+
+  // trunk, roots, branches, twigs and jin
+  for (const t of MESH.tubes) {
+    let rmax = 0; for (let i = 0; i <= 50; i++) rmax = Math.max(rmax, t.rFn(i / 50));
+    const nS = Math.max(4, Math.min(300, Math.round(t.sp.len * 90))), nT = Math.max(6, Math.min(56, Math.round(rmax * 320)));
+    const ring = (s, th) => {
+      const f = t.sp.at(s), flute = 1 + (t.o.flute || 0) * Math.sin(5 * th + s * (t.o.twist || 0)) * (1 - 0.6 * s);
+      const n = norm(add(mul(f.N, Math.cos(th)), mul(f.B, Math.sin(th))));
+      return [add(f.C, mul(n, t.rFn(s) * flute)), n, t.colFn(s, th)];
+    };
+    grid(BK.bark, nS, nT, (i, j) => ring(i / nS, j / nT * TAU));
+    const f = t.sp.at(1), T = norm(f.T), b = BK.bark;          // cap the tip
+    const ci = vtx(b, add(f.C, mul(T, t.rFn(1) * 0.6)), T, t.colFn(1, 0)), rim = [];
+    for (let j = 0; j < nT; j++) { const [p, , c] = ring(1, j / nT * TAU); rim.push(vtx(b, p, T, c)); }
+    for (let j = 0; j < nT; j++) tri(b, rim[j], rim[(j + 1) % nT], ci);
+  }
+
+  // foliage cushions, with the same flattened underside and bumps as the point cloud
+  for (const k of MESH.clumps) {
+    const nLa = 22, nLo = 34;
+    grid(BK.leaf, nLa, nLo, (i, j) => {
+      const y = -Math.cos(Math.PI * i / nLa), th = j / nLo * TAU, rr = Math.sqrt(Math.max(0, 1 - y * y)), x = rr * Math.cos(th), z = rr * Math.sin(th);
+      let yy = y; if (yy < -0.3) yy = -0.3 + (yy + 0.3) * 0.3;
+      const bump = 1 + 0.09 * Math.sin(x * 9 + k.ph) * Math.sin(z * 8 + k.ph * 1.7) + 0.05 * Math.sin(y * 11 + k.ph), r = k.r * bump;
+      let col = mix3(LEAF.d, LEAF.m, smooth(-0.4, 0.9, y));
+      col = mix3(col, LEAF.l, smooth(0.55, 1, y) * 0.3);
+      if (y < -0.3) col = col.map(v => v * 0.5);
+      return [[k.c[0] + x * r, k.c[1] + yy * r * k.squash, k.c[2] + z * r], y < -0.3 ? norm([x * 0.3, -1, z * 0.3]) : [x, y / k.squash, z], col];
+    });
+  }
+  // needles: one slender triangle each
+  for (const nd of MESH.needles) {
+    const side = norm(cross(nd.V, Math.abs(norm(nd.V)[1]) < 0.9 ? UP : [1, 0, 0])), w = 0.0045, n = cross(side, nd.V), b = BK.leaf;
+    tri(b, vtx(b, add(nd.p, mul(side, w)), n, nd.cb), vtx(b, sub(nd.p, mul(side, w)), n, nd.cb), vtx(b, add(nd.p, nd.V), n, nd.ct));
+  }
+
+  // pot: outer wall, rim, inner lip, floor, feet; then soil and pebbles
+  const P = MESH.pot, nu = 900, G = BK.glaze;
+  const rimAt = u => P.onRim(Math.min(u, 0.99999) * P.per);
+  grid(G, nu, 28, (i, j) => { const u = i / nu, h = j / 28, R = rimAt(u), sc = P.prof(h); return [[R.x * sc, P.yB + h * (P.yT - P.yB), R.z * sc], [R.nx, -0.1, R.nz], P.glaze(u, h)]; });
+  grid(G, nu, 1, (i, j) => { const R = rimAt(i / nu), sc = j ? P.prof(1) : 0.9; return [[R.x * sc, P.yT, R.z * sc], UP, [0.41, 0.50, 0.54]]; });
+  grid(G, nu, 1, (i, j) => { const R = rimAt(i / nu); return [[R.x * 0.9, j ? P.yT : P.yT - 0.04, R.z * 0.9], [-R.nx, 0, -R.nz], [0.12, 0.18, 0.24]]; });
+  grid(G, nu, 1, (i, j) => { const R = rimAt(i / nu), sc = j ? P.prof(0) : 0; return [[R.x * sc, P.yB, R.z * sc], [0, -1, 0], [0.36, 0.25, 0.19]]; });
+  const box = (b, c, hx, hy, hz, col) => {
+    for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) {
+      const n = [0, 0, 0]; n[ax] = sg;
+      const u = (ax + 1) % 3, v = (ax + 2) % 3, h = [hx, hy, hz];
+      grid(b, 1, 1, (i, j) => { const p = [...c]; p[ax] += sg * h[ax]; p[u] += (i * 2 - 1) * h[u]; p[v] += (j * 2 - 1) * h[v]; return [p, n, col]; });
+    }
+  };
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(G, [sx * P.Wp * 0.8, P.yB - 0.0325, sz * P.Dp * 0.72], 0.1, 0.0325, 0.09, [0.30, 0.21, 0.16]);
+  grid(BK.ground, 300, 40, (i, j) => {
+    const R = rimAt(i / 300), k = j / 40, x = R.x * 0.9 * k, z = R.z * 0.9 * k, s = P.soil(x, z);
+    return [[x, s.y, z], UP, mix3([0.20, 0.14, 0.10], [0.22, 0.37, 0.12], s.moss)];
+  });
+  for (const pb of P.pebbles) grid(BK.ground, 8, 16, (i, j) => {
+    const y = i / 8, th = j / 16 * TAU, rr = Math.sqrt(Math.max(0, 1 - y * y)), n = [rr * Math.cos(th), y, rr * Math.sin(th)];
+    return [[pb.cx + n[0] * pb.r * 1.3, P.yT - 0.01 + n[1] * pb.r * 0.7, pb.cz + n[2] * pb.r], n, [pb.g, pb.g * 0.97, pb.g * 0.92]];
+  });
+
+  // ── write the .glb: about 50 cm tall, standing on y = 0 ──
+  const S = 0.15;
+  const json = {
+    asset: { version: '2.0', generator: 'Bonsai Point-Lines' }, scene: 0, scenes: [{ name: 'Bonsai', nodes: [0] }],
+    nodes: [{ name: 'Bonsai', mesh: 0, scale: [S, S, S], translation: [0, 1.645 * S, 0] }],
+    meshes: [{ name: 'Bonsai', primitives: [] }], materials: [], accessors: [], bufferViews: [], buffers: [{ byteLength: 0 }],
+  };
+  const parts = []; let off = 0;
+  const view = (typed, target) => {
+    const pad = (4 - off % 4) % 4; if (pad) { parts.push(new Uint8Array(pad)); off += pad; }
+    const bytes = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
+    json.bufferViews.push({ buffer: 0, byteOffset: off, byteLength: bytes.length, target });
+    parts.push(bytes); off += bytes.length; return json.bufferViews.length - 1;
+  };
+  const acc = (bv, componentType, count, type, extra = {}) => { json.accessors.push({ bufferView: bv, componentType, count, type, ...extra }); return json.accessors.length - 1; };
+  const MAT = { bark: [0.9, false], leaf: [0.8, true], glaze: [0.28, false], ground: [1, false] };
+  for (const name in BK) {
+    const b = BK[name]; if (!b.I.length) continue;
+    const pos = new Float32Array(b.P), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < pos.length; i++) { const q = i % 3; if (pos[i] < min[q]) min[q] = pos[i]; if (pos[i] > max[q]) max[q] = pos[i]; }
+    const nVerts = pos.length / 3;
+    const aP = acc(view(pos, 34962), 5126, nVerts, 'VEC3', { min, max });
+    const aN = acc(view(new Float32Array(b.N), 34962), 5126, nVerts, 'VEC3');
+    const aC = acc(view(new Uint8Array(b.C), 34962), 5121, nVerts, 'VEC4', { normalized: true });
+    const aI = acc(view(new Uint32Array(b.I), 34963), 5125, b.I.length, 'SCALAR');
+    json.materials.push({ name, doubleSided: MAT[name][1], pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: MAT[name][0] } });
+    json.meshes[0].primitives.push({ attributes: { POSITION: aP, NORMAL: aN, COLOR_0: aC }, indices: aI, material: json.materials.length - 1 });
+  }
+  const binPad = (4 - off % 4) % 4; if (binPad) { parts.push(new Uint8Array(binPad)); off += binPad; }
+  json.buffers[0].byteLength = off;
+  let jsonBytes = new TextEncoder().encode(JSON.stringify(json));
+  const jPad = (4 - jsonBytes.length % 4) % 4;
+  if (jPad) { const j2 = new Uint8Array(jsonBytes.length + jPad).fill(0x20); j2.set(jsonBytes); jsonBytes = j2; }
+  const total = 12 + 8 + jsonBytes.length + 8 + off, out = new Uint8Array(total), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+  dv.setUint32(12, jsonBytes.length, true); dv.setUint32(16, 0x4E4F534A, true); out.set(jsonBytes, 20);
+  let o2 = 20 + jsonBytes.length;
+  dv.setUint32(o2, off, true); dv.setUint32(o2 + 4, 0x004E4942, true); o2 += 8;
+  for (const p of parts) { out.set(p, o2); o2 += p.length; }
+  return out;
+}
+window.exportGLB = exportGLB;
+
+const dl = document.getElementById('dl');
+const saveAnchor = bytes => {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'bonsai.glb';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+const label = (txt, ms) => { dl.textContent = txt; if (ms) setTimeout(() => { dl.textContent = 'Descargar 3D (.glb)'; }, ms); };
+dl.addEventListener('click', async () => {
+  // Chrome/Edge: ask where to save first (this needs the click's user gesture); other browsers fall back to a normal download
+  let handle = null;
+  if (window.showSaveFilePicker) {
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: 'bonsai.glb', types: [{ description: 'Modelo 3D glTF', accept: { 'model/gltf-binary': ['.glb'] } }] });
+    } catch (err) { if (err.name === 'AbortError') return; handle = null; }
+  }
+  dl.disabled = true; label('Generando…');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const bytes = exportGLB();
+    if (handle) { const w = await handle.createWritable(); await w.write(bytes); await w.close(); }
+    else saveAnchor(bytes);
+    label('Guardado ✓', 2500);
+  } catch (err) { console.error(err); label('No se pudo exportar', 4000); }
+  dl.disabled = false;
+});
+
 const VS = `
 attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
 uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair;
@@ -337,7 +510,7 @@ addEventListener('resize', resize); resize();
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
 let paused = false, t = 0, last = performance.now();
-addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
+addEventListener('keydown', e => { if (e.key === ' ' && e.target.tagName !== 'BUTTON') { paused = !paused; e.preventDefault(); } });
 
 function frameLoop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;

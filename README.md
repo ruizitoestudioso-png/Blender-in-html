@@ -9,7 +9,7 @@ each piece is a single, dependency-free HTML file.
 |-------|------|-------|
 | Lily  | [`pieces/lily/`](pieces/lily/index.html) | The starting point — original sketch from [Kenzamn/lily](https://github.com/Kenzamn/lily) |
 | Tulip | [`pieces/tulip/`](pieces/tulip/index.html) | Bouquet of tulips: tepals swept around the axis, six varieties (red, flame, pink, purple, white picotee, bud), satin sheen |
-| Bonsai | [`pieces/bonsai/`](pieces/bonsai/index.html) | Juniper in a glazed pot: fluted bark with shari and jin, nebari roots, cloud-pad foliage, moss and pebbles; sway grows with height |
+| Bonsai | [`pieces/bonsai/`](pieces/bonsai/index.html) | Juniper in a glazed pot: fluted bark with shari and jin, nebari roots, cloud-pad foliage, moss and pebbles; sway grows with height. **Download 3D (.glb)** button; ready-made [`bonsai.glb`](pieces/bonsai/bonsai.glb) |
 
 ## Running
 
@@ -21,6 +21,13 @@ python -m http.server 5191
 ```
 
 Press space to pause the animation.
+
+### 3D export
+
+Pieces with a **Download 3D (.glb)** button rebuild the same geometry as real
+meshes (bark tubes, needle cards, pot, soil) with vertex colours and write a
+glTF binary in the browser — no libraries. The `.glb` opens in Blender, Windows
+3D Viewer, three.js / `<model-viewer>`, Unity and Godot.
 
 ## How it works
 
