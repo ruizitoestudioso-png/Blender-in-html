@@ -7,7 +7,7 @@ each piece is a single, dependency-free HTML file.
 
 | Piece | Path | Notes |
 |-------|------|-------|
-| Lily  | [`pieces/lily/`](pieces/lily/index.html) | The starting point — original sketch from [Kenzamn/lily](https://github.com/Kenzamn/lily) |
+| Lily  | [`pieces/lily/`](pieces/lily/index.html) | The starting point — sketch by [Kenzamn/lily](https://github.com/Kenzamn/lily), plus **Download 3D (.glb)**; ready-made [`lily.glb`](pieces/lily/lily.glb) |
 | Tulip | [`pieces/tulip/`](pieces/tulip/index.html) | Bouquet of tulips: tepals swept around the axis, six varieties (red, flame, pink, purple, white picotee, bud), satin sheen |
 | Bonsai | [`pieces/bonsai/`](pieces/bonsai/index.html) | Juniper in a glazed pot: fluted bark with shari and jin, nebari roots, cloud-pad foliage, moss and pebbles; sway grows with height. **Download 3D (.glb)** button; ready-made [`bonsai.glb`](pieces/bonsai/bonsai.glb) |
 
@@ -25,7 +25,8 @@ Press space to pause the animation.
 ### 3D export
 
 Pieces with a **Download 3D (.glb)** button rebuild the same geometry as real
-meshes (bark tubes, needle cards, pot, soil) with vertex colours and write a
+meshes (petals, stems, bark tubes, needle cards, pot…) with vertex colours or
+textures and write a
 glTF binary in the browser — no libraries. The `.glb` opens in Blender, Windows
 3D Viewer, three.js / `<model-viewer>`, Unity and Godot.
 
@@ -50,7 +51,8 @@ built with AI assistance:
 
 ## Credits
 
-`pieces/lily/index.html` is the unmodified original by
-[Kenzamn](https://github.com/Kenzamn/lily). The upstream repository does not
+`pieces/lily/index.html` is the original by
+[Kenzamn](https://github.com/Kenzamn/lily) (first commit of this repo); the only
+change since is the added GLB export. The upstream repository does not
 declare a license, so that file stays the author's work; the other pieces were
 built on top of its technique.

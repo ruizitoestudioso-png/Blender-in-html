@@ -7,10 +7,18 @@
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #dl{position:fixed;right:18px;bottom:18px;z-index:2;font:500 13px/1 system-ui,sans-serif;letter-spacing:.02em;color:#ece8df;
+      background:rgba(18,18,18,.72);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:11px 18px;cursor:pointer;
+      backdrop-filter:blur(6px);transition:background .2s,border-color .2s,transform .12s}
+  #dl:hover{background:rgba(42,42,42,.88);border-color:rgba(255,255,255,.3)}
+  #dl:active{transform:scale(.97)}
+  #dl:focus-visible{outline:2px solid #f08aa8;outline-offset:3px}
+  #dl:disabled{opacity:.6;cursor:progress}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<button id="dl" type="button">Descargar 3D (.glb)</button>
 <script>
 
 const TAU = Math.PI * 2;
@@ -28,7 +36,8 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const LIGHT = norm([-0.35, 0.55, 0.78]);
 
 const PTS = [], HAIR = [], CONN = [];
-const surfSamples = [];               
+const surfSamples = [];
+const MESH = { petals: [], hairs: [], stamens: [], buds: [], stems: [] };   // the same geometry, kept for the .glb export
 function put(arr, p, c, v, seed, flag) { arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag); }
 
 function frame(center, axis) {
@@ -81,6 +90,7 @@ function addPetal(fr, o, mode, nPts, nHair) {
   const spots = [];
   if (mode !== 'leaf') for (let i = 0; i < (mode === 'lily' ? 110 : 40); i++)
     spots.push([0.07 + 0.62 * Math.pow(rand(), 1.25), rnd(-0.8, 0.8), rnd(0.004, 0.011) * o.L]);
+  MESH.petals.push({ S, fr, o, mode, spots });
   for (let i = 0; i < nPts; i++) {
     const u = Math.pow(rand(), 0.85), v = rnd(-1, 1), av = Math.abs(v);
     const P = S.pos(u, v), e = 0.004;
@@ -131,6 +141,7 @@ function addPetal(fr, o, mode, nPts, nHair) {
     const tip = mode === 'leaf' ? [0.7, 0.8, 0.55] : [1, 0.95, 0.96];
     const seed = rand();
     put(HAIR, W, base, V, seed, 0); put(HAIR, W, tip, V, seed, 1);
+    MESH.hairs.push({ p: W, V, base, tip });
   }
 }
 
@@ -160,6 +171,7 @@ function addStamens(fr, L) {
     }
     const tip = at(1), t0 = at(0.96), ax = norm([tip[0] - t0[0], tip[1] - t0[1], tip[2] - t0[2]]);
     const side = norm(cross(ax, [ca, sa, 0.3]));
+    MESH.stamens.push({ fr, at, pist, L, tip, ax, side });
     for (let k = 0; k < (pist ? 160 : 420); k++) {     // anther / stigma
       const s = rnd(-1, 1), th = rnd(0, TAU), rr = (pist ? 0.022 : 0.02) * L * Math.sqrt(1 - s * s);
       const along = pist ? ax : side, o2 = cross(along, pist ? side : ax), hl = (pist ? 0.02 : 0.075) * L;
@@ -187,6 +199,7 @@ function addLeaf(origin, axis, az, L) {
 
 function addBud(center, axis, L) {
   const fr = frame(center, axis);
+  MESH.buds.push({ fr, L });
   for (let i = 0; i < 9000; i++) {
     const s = rand(), th = rnd(0, TAU), rib = Math.cos(3 * th);
     const rad = 0.17 * L * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.72)), 0.8) * (1 + 0.1 * rib);
@@ -200,11 +213,13 @@ function addBud(center, axis, L) {
     if (i % 22 === 0) {
       const d = fr.dir(norm([Math.cos(th) + rnd(-.4, .4), Math.sin(th) + rnd(-.4, .4), rnd(-.3, .5)])).map(x => x * L * rnd(0.02, 0.05));
       const seed = rand(); put(HAIR, p, [0.9, 0.88, 0.5], d, seed, 0); put(HAIR, p, [1, 1, 0.85], d, seed, 1);
+      MESH.hairs.push({ p, V: d, base: [0.9, 0.88, 0.5], tip: [1, 1, 0.85] });
     }
   }
 }
 
 function addStem(a, ctrl, b, rad) {
+  MESH.stems.push({ a, ctrl, b, rad });
   for (let i = 0; i < 4200; i++) {
     const t = rand(), m = 1 - t, th = rnd(0, TAU);
     const c = [0, 1, 2].map(q => m * m * a[q] + 2 * m * t * ctrl[q] + t * t * b[q]);
@@ -254,6 +269,236 @@ function buildScene() {
   }
 }
 buildScene();
+
+// ── Export: rebuild the same geometry as triangle meshes and write a binary glTF (.glb) ──
+// Petals, sepals and leaves get two thin skins (inner and outer colours) painted into one texture atlas,
+// so the dark lily spots stay sharp; stems, buds and stamens use vertex colours; filaments are slim triangles.
+async function buildGLB(deflate) {
+  const lin = x => Math.pow(clamp(x), 2.2);
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const BK = { petal: null, plant: null, hair: null };
+  for (const k in BK) BK[k] = { P: [], N: [], C: [], T: [], I: [] };
+  const vtx = (b, p, n, c, uv) => {
+    const nn = norm(n);
+    b.P.push(p[0], p[1], p[2]); b.N.push(nn[0], nn[1], nn[2]);
+    if (c) b.C.push(Math.round(lin(c[0]) * 255), Math.round(lin(c[1]) * 255), Math.round(lin(c[2]) * 255), 255);
+    if (uv) b.T.push(uv[0], uv[1]);
+    return b.P.length / 3 - 1;
+  };
+  const tri = (b, i0, i1, i2) => {                              // wind every triangle to face along its normals
+    const P = b.P, N = b.N, a = [P[i0 * 3], P[i0 * 3 + 1], P[i0 * 3 + 2]];
+    const e1 = [P[i1 * 3] - a[0], P[i1 * 3 + 1] - a[1], P[i1 * 3 + 2] - a[2]], e2 = [P[i2 * 3] - a[0], P[i2 * 3 + 1] - a[1], P[i2 * 3 + 2] - a[2]];
+    const fn = cross(e1, e2), vn = [0, 1, 2].map(q => N[i0 * 3 + q] + N[i1 * 3 + q] + N[i2 * 3 + q]);
+    if (dot(fn, vn) < 0) b.I.push(i0, i2, i1); else b.I.push(i0, i1, i2);
+  };
+  const grid = (b, nu, nv, fn) => {                             // fn(i, j) -> [position, normal, colour, uv]
+    const base = b.P.length / 3;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [p, n, c, uv] = fn(i, j); vtx(b, p, n, c, uv); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const a = base + i * (nv + 1) + j, d = a + nv + 1;
+      tri(b, a, d, a + 1); tri(b, a + 1, d, d + 1);
+    }
+  };
+  const tube = (b, pts, rFn, colFn, nT = 12) => {               // skin a polyline with parallel-transport frames
+    const n = pts.length - 1, T = [], Nn = [], Bn = [];
+    for (let i = 0; i <= n; i++) T.push(norm(sub(pts[Math.min(i + 1, n)], pts[Math.max(i - 1, 0)])));
+    let n0 = norm(cross(T[0], Math.abs(T[0][1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+    for (let i = 0; i <= n; i++) { n0 = norm(sub(n0, mul(T[i], dot(n0, T[i])))); Nn.push(n0); Bn.push(cross(T[i], n0)); }
+    grid(b, n, nT, (i, j) => {
+      const th = j / nT * TAU, r = norm(add(mul(Nn[i], Math.cos(th)), mul(Bn[i], Math.sin(th))));
+      return [add(pts[i], mul(r, rFn(i / n))), r, colFn(i / n)];
+    });
+  };
+
+  // ── petal-like surfaces: one atlas tile per side ──
+  const TW = 512, TH = 192, PAD = 4, COLS = 4;
+  const nTiles = MESH.petals.length * 2, ROWS = Math.ceil(nTiles / COLS), AW = TW * COLS, AH = TH * ROWS;
+  const atlas = new Uint8Array(AW * AH * 3);
+  const pxU = x => clamp((x + 0.5 - PAD) / (TW - 2 * PAD)), pxT = y => clamp((y + 0.5 - PAD) / (TH - 2 * PAD));
+  const petalColor = (mode, u, v, inner) => {
+    const av = Math.abs(v); let c;
+    if (mode === 'leaf') { c = mix3(C.leafD, C.leafL, 0.25 + 0.25 * u); if (av < 0.06) c = mix3(c, C.leafL, 0.6); }
+    else if (mode === 'wilt') {
+      c = mix3(C.wiltY, C.wiltP, smooth(0.25, 0.9, av) * 0.8 + 0.15 * Math.sin(u * 9 + v * 3));
+      c = mix3(c, C.pale, smooth(0.86, 1, av) * 0.8);
+    } else if (inner) {
+      c = mix3(C.crimson, C.pink, smooth(0.3, 0.85, av));
+      if (av < 0.12 && u > 0.25) c = mix3(c, C.deep, 0.35 * (1 - av / 0.12));
+      c = mix3(c, C.pale, Math.max(smooth(0.8, 1.0, av), smooth(0.86, 1, u) * 0.6));
+      c = mix3(c, C.nectar, (1 - smooth(0.12, 0.5, u)) * (1 - smooth(0.08, 0.3 + 0.2 * (1 - u), av)));
+    } else {
+      c = mix3(C.backPink, C.backGreen, (1 - smooth(0.0, 0.35, av)) * 0.75);
+      c = mix3(c, C.pale, smooth(0.8, 1, av) * 0.7);
+    }
+    const ao = 0.62 + 0.38 * smooth(0, 0.3, u);                  // a touch of shade deep in the throat
+    return c.map(x => clamp(x * ao));
+  };
+  let tile = 0;
+  for (const pr of MESH.petals) for (const inner of [true, false]) {
+    const tx = (tile % COLS) * TW, ty = (tile / COLS | 0) * TH; tile++;
+    const mask = new Uint8Array(TW * TH);
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+      const c = petalColor(pr.mode, pxU(x), pxT(y) * 2 - 1, inner), k = ((ty + y) * AW + tx + x) * 3;
+      atlas[k] = c[0] * 255; atlas[k + 1] = c[1] * 255; atlas[k + 2] = c[2] * 255;
+    }
+    if (pr.mode !== 'leaf' && (inner || pr.mode === 'wilt')) {   // paint the spots, each pixel at most once
+      const amt = pr.mode === 'lily' ? 0.9 : 0.5;
+      for (const [su, sv, r] of pr.spots) {
+        const du = r * 1.5 / pr.o.L, dv = r * 1.5 / Math.max(1e-4, pr.S.width(su) * 0.6);
+        const x0 = Math.floor(PAD + (su - du) * (TW - 2 * PAD)), x1 = Math.ceil(PAD + (su + du) * (TW - 2 * PAD));
+        const y0 = Math.floor(PAD + ((sv - dv + 1) / 2) * (TH - 2 * PAD)), y1 = Math.ceil(PAD + ((sv + dv + 1) / 2) * (TH - 2 * PAD));
+        for (let y = Math.max(0, y0); y <= Math.min(TH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(TW - 1, x1); x++) {
+          if (mask[y * TW + x]) continue;
+          const u = pxU(x), v = pxT(y) * 2 - 1, w = pr.S.width(u), a = (u - su) * pr.o.L, b = (v - sv) * w;
+          if (a * a * 0.5 + b * b >= r * r) continue;
+          mask[y * TW + x] = 1;
+          const k = ((ty + y) * AW + tx + x) * 3, cur = [atlas[k] / 255, atlas[k + 1] / 255, atlas[k + 2] / 255], c = mix3(cur, C.deep, amt);
+          atlas[k] = c[0] * 255; atlas[k + 1] = c[1] * 255; atlas[k + 2] = c[2] * 255;
+        }
+      }
+    }
+    // the skin itself, nudged a hair off the mid-surface toward its own side
+    const NU = 64, NV = 24, e = 0.004, S = pr.S;
+    grid(BK.petal, NU, NV, (i, j) => {
+      const u = i / NU, t = j / NV, v = t * 2 - 1, uc = clamp(u, e, 1 - e), vc = clamp(v, -1 + e, 1 - e);
+      const P = S.pos(u, v), P0 = S.pos(uc, vc), Pu = S.pos(uc + e, vc), Pv = S.pos(uc, vc + e);
+      let nl = norm(cross(sub(Pu, P0), sub(Pv, P0)));
+      const ni = S.inner(uc); if (dot(nl, ni) < 0) nl = mul(nl, -1);
+      const n = mul(pr.fr.dir(nl), inner ? 1 : -1);
+      return [add(pr.fr.pt(P), mul(n, 0.0012)), n, null, [(tx + PAD + u * (TW - 2 * PAD)) / AW, (ty + PAD + t * (TH - 2 * PAD)) / AH]];
+    });
+  }
+
+  // ── stems, buds, stamens ──
+  for (const s of MESH.stems) {
+    const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60, m = 1 - t; pts.push([0, 1, 2].map(q => m * m * s.a[q] + 2 * m * t * s.ctrl[q] + t * t * s.b[q])); }
+    tube(BK.plant, pts, () => s.rad, () => [0.22, 0.42, 0.13], 14);
+  }
+  for (const bd of MESH.buds) grid(BK.plant, 48, 48, (i, j) => {
+    const sv = i / 48, th = j / 48 * TAU, rib = Math.cos(3 * th);
+    const rad = 0.17 * bd.L * Math.pow(Math.sin(Math.PI * Math.pow(sv, 0.72)), 0.8) * (1 + 0.1 * rib);
+    let c = mix3([0.28, 0.46, 0.14], [0.88, 0.84, 0.3], smooth(0.05, 0.55, sv)); if (rib < -0.75) c = mix3(c, [0.3, 0.4, 0.1], 0.6);
+    return [bd.fr.pt([rad * Math.cos(th), rad * Math.sin(th), sv * bd.L]), bd.fr.dir(norm([Math.cos(th), Math.sin(th), 0.25 - sv * 0.5])), c];
+  });
+  for (const st of MESH.stamens) {
+    const pts = []; for (let i = 0; i <= 24; i++) pts.push(st.fr.pt(st.at(i / 24)));
+    tube(BK.plant, pts, () => 0.0055 * st.L, t => st.pist ? [0.72, 0.8, 0.42] : mix3([0.80, 0.86, 0.36], [0.97, 0.80, 0.2], t), 8);
+    const along = st.pist ? st.ax : st.side, o2 = cross(along, st.pist ? st.side : st.ax), o3 = st.pist ? st.side : st.ax;
+    const hl = (st.pist ? 0.02 : 0.075) * st.L, R = (st.pist ? 0.022 : 0.02) * st.L;
+    const col = st.pist ? [0.45, 0.5, 0.22] : [0.74, 0.36, 0.1];
+    grid(BK.plant, 14, 16, (i, j) => {
+      const s = -Math.cos(Math.PI * i / 14), th = j / 16 * TAU, q = Math.sqrt(Math.max(0, 1 - s * s));
+      const radial = add(mul(o2, Math.cos(th)), mul(o3, Math.sin(th)));
+      const p = add(add(st.tip, mul(along, s * hl)), mul(radial, q * R));
+      return [st.fr.pt(p), st.fr.dir(add(mul(along, s / hl), mul(radial, q / R))), col];
+    });
+  }
+  // ── filaments: one slim triangle each ──
+  for (const h of MESH.hairs) {
+    const d = norm(h.V), side = norm(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), w = 0.0028, n = cross(side, d), b = BK.hair;
+    tri(b, vtx(b, add(h.p, mul(side, w)), n, h.base), vtx(b, sub(h.p, mul(side, w)), n, h.base), vtx(b, add(h.p, h.V), n, h.tip));
+  }
+
+  // ── PNG encoder for the atlas (filter "sub" + zlib deflate) ──
+  const crcT = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+  const crc = (bytes) => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = crcT[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const raw = new Uint8Array(AH * (1 + AW * 3));
+  for (let y = 0; y < AH; y++) {
+    const o = y * (1 + AW * 3); raw[o] = 1;
+    for (let x = 0; x < AW * 3; x++) { const k = y * AW * 3 + x; raw[o + 1 + x] = (atlas[k] - (x >= 3 ? atlas[k - 3] : 0)) & 255; }
+  }
+  const idat = await deflate(raw);
+  const chunk = (type, data) => {
+    const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+    dv.setUint32(0, data.length); out.set([...type].map(ch => ch.charCodeAt(0)), 4); out.set(data, 8);
+    dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length))); return out;
+  };
+  const ihdr = new Uint8Array(13), hv = new DataView(ihdr.buffer); hv.setUint32(0, AW); hv.setUint32(4, AH); ihdr.set([8, 2, 0, 0, 0], 8);
+  const pngParts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
+  const png = new Uint8Array(pngParts.reduce((s, p) => s + p.length, 0)); { let o = 0; for (const p of pngParts) { png.set(p, o); o += p.length; } }
+
+  // ── write the .glb: real-world scale (about 65 cm tall), standing on y = 0 ──
+  const SC = 0.15;
+  let minY = Infinity; for (const k in BK) for (let i = 1; i < BK[k].P.length; i += 3) minY = Math.min(minY, BK[k].P[i]);
+  const json = {
+    asset: { version: '2.0', generator: 'Lily Point-Lines' }, scene: 0, scenes: [{ name: 'Lilies', nodes: [0] }],
+    nodes: [{ name: 'Lilies', mesh: 0, scale: [SC, SC, SC], translation: [0, -minY * SC, 0] }],
+    meshes: [{ name: 'Lilies', primitives: [] }], materials: [], accessors: [], bufferViews: [], buffers: [{ byteLength: 0 }],
+    images: [], textures: [], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+  };
+  const parts = []; let off = 0;
+  const view = (typed, target) => {
+    const pad = (4 - off % 4) % 4; if (pad) { parts.push(new Uint8Array(pad)); off += pad; }
+    const bytes = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
+    const bv = { buffer: 0, byteOffset: off, byteLength: bytes.length }; if (target) bv.target = target;
+    json.bufferViews.push(bv); parts.push(bytes); off += bytes.length; return json.bufferViews.length - 1;
+  };
+  json.images.push({ name: 'petal-atlas', mimeType: 'image/png', bufferView: view(png) });
+  json.textures.push({ source: 0, sampler: 0 });
+  const acc = (bv, componentType, count, type, extra = {}) => { json.accessors.push({ bufferView: bv, componentType, count, type, ...extra }); return json.accessors.length - 1; };
+  const MAT = {
+    petal: { pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.55 }, doubleSided: false },
+    plant: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.7 }, doubleSided: false },
+    hair: { pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.8 }, doubleSided: true },
+  };
+  for (const name in BK) {
+    const b = BK[name]; if (!b.I.length) continue;
+    const pos = new Float32Array(b.P), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < pos.length; i++) { const q = i % 3; if (pos[i] < min[q]) min[q] = pos[i]; if (pos[i] > max[q]) max[q] = pos[i]; }
+    const nV = pos.length / 3, attributes = {};
+    attributes.POSITION = acc(view(pos, 34962), 5126, nV, 'VEC3', { min, max });
+    attributes.NORMAL = acc(view(new Float32Array(b.N), 34962), 5126, nV, 'VEC3');
+    if (b.T.length) attributes.TEXCOORD_0 = acc(view(new Float32Array(b.T), 34962), 5126, nV, 'VEC2');
+    if (b.C.length) attributes.COLOR_0 = acc(view(new Uint8Array(b.C), 34962), 5121, nV, 'VEC4', { normalized: true });
+    const indices = acc(view(new Uint32Array(b.I), 34963), 5125, b.I.length, 'SCALAR');
+    json.materials.push({ name, ...MAT[name] });
+    json.meshes[0].primitives.push({ attributes, indices, material: json.materials.length - 1 });
+  }
+  const binPad = (4 - off % 4) % 4; if (binPad) { parts.push(new Uint8Array(binPad)); off += binPad; }
+  json.buffers[0].byteLength = off;
+  let jsonBytes = new TextEncoder().encode(JSON.stringify(json));
+  const jPad = (4 - jsonBytes.length % 4) % 4;
+  if (jPad) { const j2 = new Uint8Array(jsonBytes.length + jPad).fill(0x20); j2.set(jsonBytes); jsonBytes = j2; }
+  const total = 12 + 8 + jsonBytes.length + 8 + off, out = new Uint8Array(total), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+  dv.setUint32(12, jsonBytes.length, true); dv.setUint32(16, 0x4E4F534A, true); out.set(jsonBytes, 20);
+  let o2 = 20 + jsonBytes.length;
+  dv.setUint32(o2, off, true); dv.setUint32(o2 + 4, 0x004E4942, true); o2 += 8;
+  for (const p of parts) { out.set(p, o2); o2 += p.length; }
+  return out;
+}
+const deflateBrowser = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+window.exportGLB = () => buildGLB(deflateBrowser);
+
+const dl = document.getElementById('dl');
+const saveAnchor = bytes => {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'lily.glb';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+const label = (txt, ms) => { dl.textContent = txt; if (ms) setTimeout(() => { dl.textContent = 'Descargar 3D (.glb)'; }, ms); };
+dl.addEventListener('click', async () => {
+  // Chrome/Edge: ask where to save first (this needs the click's user gesture); other browsers fall back to a normal download
+  let handle = null;
+  if (window.showSaveFilePicker) {
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: 'lily.glb', types: [{ description: 'Modelo 3D glTF', accept: { 'model/gltf-binary': ['.glb'] } }] });
+    } catch (err) { if (err.name === 'AbortError') return; handle = null; }
+  }
+  dl.disabled = true; label('Generando…');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const bytes = await buildGLB(deflateBrowser);
+    if (handle) { const w = await handle.createWritable(); await w.write(bytes); await w.close(); }
+    else saveAnchor(bytes);
+    label('Guardado ✓', 2500);
+  } catch (err) { console.error(err); label('No se pudo exportar', 4000); }
+  dl.disabled = false;
+});
 
 const VS = `
 attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
@@ -309,7 +554,7 @@ addEventListener('resize', resize); resize();
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
 let paused = false, t = 0, last = performance.now();
-addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
+addEventListener('keydown', e => { if (e.key === ' ' && e.target.tagName !== 'BUTTON') { paused = !paused; e.preventDefault(); } });
 
 function frameLoop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
