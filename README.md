@@ -12,6 +12,19 @@ each piece is a single, dependency-free HTML file.
 | Bonsai | [`pieces/bonsai/`](pieces/bonsai/index.html) | Juniper in a glazed pot: fluted bark with shari and jin, nebari roots, cloud-pad foliage, moss and pebbles; sway grows with height. **Download 3D (.glb)** button; ready-made [`bonsai.glb`](pieces/bonsai/bonsai.glb) |
 | Herbario de luz | [`pieces/herbario/`](pieces/herbario/index.html) | Gallery of 13 flowers (poppy, rose, sunflower, tulip, iris, daisy, dahlia, calla, cosmos, anemone, hibiscus, narcissus, lily) with an index, drag to orbit, ← → to switch, and a **Descargar GLB** for the selected flower |
 
+## Gabinete fósil (T. rex)
+
+A second series in a different style: solid fossil models shown in a museum-style
+viewer, with a **Fósil / Puntos y líneas** toggle that redraws the bones in the
+point-line look of the garden. Each page embeds its `.glb` (base64) plus a
+poster image, so it still works as a single offline file — and the
+**Descargar GLB** button hands that model out. The jaw slider re-exports the
+GLB with the chosen opening.
+
+| Piece | Path | Notes |
+|-------|------|-------|
+| Esqueleto | [`pieces/t-rex/esqueleto/`](pieces/t-rex/esqueleto/index.html) | Full skeleton, three-quarter view, adjustable jaw |
+
 ## Running
 
 Open any `index.html` directly in a browser, or serve the folder:
