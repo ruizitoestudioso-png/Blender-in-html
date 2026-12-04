@@ -27,6 +27,12 @@ GLB with the chosen opening.
 | Animado | [`pieces/t-rex/animado/`](pieces/t-rex/animado/index.html) | Skinned skeleton playing a walk cycle; pause/play; downloads the animated GLB |
 | Cráneo | [`pieces/t-rex/craneo/`](pieces/t-rex/craneo/index.html) | Close-up of the skull with four cervical vertebrae; denser point sampling for the detail |
 
+## Blender pipelines
+
+| Pipeline | Path | Notes |
+|----------|------|-------|
+| T. rex walk | [`blender/t-rex-walk/`](blender/t-rex-walk/README.md) | Rigs the skeleton with empties + IK legs and bakes a looping walk to an animated `.glb` and an MP4 preview |
+
 ## Running
 
 Open any `index.html` directly in a browser, or serve the folder:
