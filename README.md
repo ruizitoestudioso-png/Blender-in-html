@@ -24,6 +24,7 @@ GLB with the chosen opening.
 | Piece | Path | Notes |
 |-------|------|-------|
 | Esqueleto | [`pieces/t-rex/esqueleto/`](pieces/t-rex/esqueleto/index.html) | Full skeleton, three-quarter view, adjustable jaw |
+| Animado | [`pieces/t-rex/animado/`](pieces/t-rex/animado/index.html) | Skinned skeleton playing a walk cycle; pause/play; downloads the animated GLB |
 
 ## Running
 
