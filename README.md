@@ -9,7 +9,7 @@ each piece is a single dependency-free HTML file no MCP needed, it does not does
 <tr><td align="center"><a href="pieces/lily/index.html"><img src="docs/screenshots/lily.jpg" width="280" alt="Lily"></a><br><sub>Lily</sub></td><td align="center"><a href="pieces/tulip/index.html"><img src="docs/screenshots/tulip.jpg" width="280" alt="Tulip"></a><br><sub>Tulip</sub></td><td align="center"><a href="pieces/bonsai/index.html"><img src="docs/screenshots/bonsai.jpg" width="280" alt="Bonsai"></a><br><sub>Bonsai</sub></td></tr>
 <tr><td align="center"><a href="pieces/herbario/index.html"><img src="docs/screenshots/herbario.jpg" width="280" alt="Herbario de luz"></a><br><sub>Herbario de luz</sub></td><td align="center"><a href="pieces/t-rex/esqueleto/index.html"><img src="docs/screenshots/t-rex-esqueleto.jpg" width="280" alt="T. rex · esqueleto"></a><br><sub>T. rex · esqueleto</sub></td><td align="center"><a href="pieces/t-rex/animado/index.html"><img src="docs/screenshots/t-rex-animado.jpg" width="280" alt="T. rex · animado"></a><br><sub>T. rex · animado</sub></td></tr>
 <tr><td align="center"><a href="pieces/t-rex/craneo/index.html"><img src="docs/screenshots/t-rex-craneo.jpg" width="280" alt="T. rex · cráneo"></a><br><sub>T. rex · cráneo</sub></td><td align="center"><a href="pieces/guitarras/clasica/index.html"><img src="docs/screenshots/guitarra-clasica.jpg" width="280" alt="Guitarra clásica"></a><br><sub>Guitarra clásica</sub></td><td align="center"><a href="pieces/guitarras/electrica/index.html"><img src="docs/screenshots/guitarra-electrica.jpg" width="280" alt="Guitarra eléctrica"></a><br><sub>Guitarra eléctrica</sub></td></tr>
-<tr><td align="center"><a href="blender/t-rex-walk/README.md"><img src="docs/screenshots/t-rex-walk-blender.jpg" width="280" alt="T. rex walk · Blender"></a><br><sub>T. rex walk · Blender</sub></td><td align="center"><a href="pieces/sunskip-armory/index.html"><img src="docs/screenshots/sunskip-armory.jpg" width="280" alt="Sunskip Armory"></a><br><sub>Sunskip Armory</sub></td></tr>
+<tr><td align="center"><a href="blender/t-rex-walk/README.md"><img src="docs/screenshots/t-rex-walk-blender.jpg" width="280" alt="T. rex walk · Blender"></a><br><sub>T. rex walk · Blender</sub></td><td align="center"><a href="pieces/sunskip-armory/index.html"><img src="docs/screenshots/sunskip-armory.jpg" width="280" alt="Sunskip Armory"></a><br><sub>Sunskip Armory</sub></td><td align="center"><a href="pieces/guitarras/midnight/index.html"><img src="docs/screenshots/guitarra-midnight.jpg" width="280" alt="Midnight"></a><br><sub>Midnight</sub></td></tr>
 </table>
 
 ## Pieces
@@ -39,8 +39,8 @@ GLB with the chosen opening.
 ## Estudio de cuerda (guitarras)
 
 Simple 3D models made **from a photo**: with GPT Astra 6.2 you can send a picture
-of an object and it builds a simple 3D model of it — like this classical and
-electric guitar. Each page embeds its textured `.glb` and shows it either as solid
+of an object and it builds a simple 3D model of it — like these classical and
+electric guitars. Each page embeds its textured `.glb` and shows it either as solid
 wood/lacquer (**Madera**) or redrawn in the garden's **Puntos y líneas** style,
 with drag/arrow orbit, zoom and a **Descargar GLB** button.
 
@@ -48,6 +48,7 @@ with drag/arrow orbit, zoom and a **Descargar GLB** button.
 |-------|------|-------|
 | Guitarra clásica | [`pieces/guitarras/clasica/`](pieces/guitarras/clasica/index.html) | Six strings, slotted headstock, mosaic rosette; opens in points-and-lines mode |
 | Guitarra eléctrica | [`pieces/guitarras/electrica/`](pieces/guitarras/electrica/index.html) | Angular body, amber finish, black pickguard, twin humbuckers; opens in solid mode |
+| Midnight | [`pieces/guitarras/midnight/`](pieces/guitarras/midnight/index.html) | Pointed metal-style electric in polished black, twin humbuckers; English UI with an auto **Spin** |
 
 ## Sunskip Armory (game props)
 
