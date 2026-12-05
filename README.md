@@ -27,6 +27,18 @@ GLB with the chosen opening.
 | Animado | [`pieces/t-rex/animado/`](pieces/t-rex/animado/index.html) | Skinned skeleton playing a walk cycle; pause/play; downloads the animated GLB |
 | Cráneo | [`pieces/t-rex/craneo/`](pieces/t-rex/craneo/index.html) | Close-up of the skull with four cervical vertebrae; denser point sampling for the detail |
 
+## Estudio de cuerda (guitarras)
+
+Simple 3D models made **from a photo**: with GPT Astra 6.2 you can send a picture
+of an object and it builds a simple 3D model of it — like this classical and
+electric guitar. Each page embeds its textured `.glb` and shows it either as solid
+wood/lacquer (**Madera**) or redrawn in the garden's **Puntos y líneas** style,
+with drag/arrow orbit, zoom and a **Descargar GLB** button.
+
+| Piece | Path | Notes |
+|-------|------|-------|
+| Guitarra clásica | [`pieces/guitarras/clasica/`](pieces/guitarras/clasica/index.html) | Six strings, slotted headstock, mosaic rosette; opens in points-and-lines mode |
+
 ## Blender pipelines
 
 | Pipeline | Path | Notes |
