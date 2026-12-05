@@ -10,6 +10,7 @@ each piece is a single dependency-free HTML file no MCP needed, it does not does
 <tr><td align="center"><a href="pieces/herbario/index.html"><img src="docs/screenshots/herbario.jpg" width="280" alt="Herbario de luz"></a><br><sub>Herbario de luz</sub></td><td align="center"><a href="pieces/t-rex/esqueleto/index.html"><img src="docs/screenshots/t-rex-esqueleto.jpg" width="280" alt="T. rex · esqueleto"></a><br><sub>T. rex · esqueleto</sub></td><td align="center"><a href="pieces/t-rex/animado/index.html"><img src="docs/screenshots/t-rex-animado.jpg" width="280" alt="T. rex · animado"></a><br><sub>T. rex · animado</sub></td></tr>
 <tr><td align="center"><a href="pieces/t-rex/craneo/index.html"><img src="docs/screenshots/t-rex-craneo.jpg" width="280" alt="T. rex · cráneo"></a><br><sub>T. rex · cráneo</sub></td><td align="center"><a href="pieces/guitarras/clasica/index.html"><img src="docs/screenshots/guitarra-clasica.jpg" width="280" alt="Guitarra clásica"></a><br><sub>Guitarra clásica</sub></td><td align="center"><a href="pieces/guitarras/electrica/index.html"><img src="docs/screenshots/guitarra-electrica.jpg" width="280" alt="Guitarra eléctrica"></a><br><sub>Guitarra eléctrica</sub></td></tr>
 <tr><td align="center"><a href="blender/t-rex-walk/README.md"><img src="docs/screenshots/t-rex-walk-blender.jpg" width="280" alt="T. rex walk · Blender"></a><br><sub>T. rex walk · Blender</sub></td><td align="center"><a href="pieces/sunskip-armory/index.html"><img src="docs/screenshots/sunskip-armory.jpg" width="280" alt="Sunskip Armory"></a><br><sub>Sunskip Armory</sub></td><td align="center"><a href="pieces/guitarras/midnight/index.html"><img src="docs/screenshots/guitarra-midnight.jpg" width="280" alt="Midnight"></a><br><sub>Midnight</sub></td></tr>
+<tr><td align="center"><a href="blender/guitar-carousel/README.md"><img src="docs/screenshots/guitar-carousel-blender.jpg" width="280" alt="Guitar carousel · Blender"></a><br><sub>Guitar carousel · Blender</sub></td></tr>
 </table>
 
 ## Pieces
@@ -74,6 +75,7 @@ Page: [`pieces/sunskip-armory/`](pieces/sunskip-armory/index.html)
 | Pipeline | Path | Notes |
 |----------|------|-------|
 | T. rex walk | [`blender/t-rex-walk/`](blender/t-rex-walk/README.md) | Rigs the skeleton with empties + IK legs and bakes a looping walk to an animated `.glb` and an MP4 preview |
+| Guitar carousel | [`blender/guitar-carousel/`](blender/guitar-carousel/README.md) | The three guitars on a turning platform in a dark studio (rim lights, glossy deck, bloom); seamless 9 s loop rendered to a 1080p MP4 |
 
 
 ### 3D export
