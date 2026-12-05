@@ -10,6 +10,7 @@ each piece is a single, dependency-free HTML file.
 | Lily  | [`pieces/lily/`](pieces/lily/index.html) | The starting point — sketch by [Kenzamn/lily](https://github.com/Kenzamn/lily), plus **Download 3D (.glb)**; ready-made [`lily.glb`](pieces/lily/lily.glb) |
 | Tulip | [`pieces/tulip/`](pieces/tulip/index.html) | Bouquet of tulips: tepals swept around the axis, six varieties (red, flame, pink, purple, white picotee, bud), satin sheen |
 | Bonsai | [`pieces/bonsai/`](pieces/bonsai/index.html) | Juniper in a glazed pot: fluted bark with shari and jin, nebari roots, cloud-pad foliage, moss and pebbles; sway grows with height. **Download 3D (.glb)** button; ready-made [`bonsai.glb`](pieces/bonsai/bonsai.glb) |
+| Herbario de luz | [`pieces/herbario/`](pieces/herbario/index.html) | Gallery of 13 flowers (poppy, rose, sunflower, tulip, iris, daisy, dahlia, calla, cosmos, anemone, hibiscus, narcissus, lily) with an index, drag to orbit, ← → to switch, and a **Descargar GLB** for the selected flower |
 
 ## Running
 
