@@ -31,6 +31,16 @@ Every piece follows the same recipe:
 2. Short line segments ("hairs") add strands, needles and highlights.
 3. A vertex shader adds a gentle flow/wobble so the whole thing breathes.
 
+## Made with
+
+Designed and directed by [ruizitoestudioso-png](https://github.com/ruizitoestudioso-png),
+built with AI assistance:
+
+| Model | Reasoning effort |
+|-------|------------------|
+| Claude Opus 5.5 | medium |
+| GPT Astra6.2 | high |
+
 ## Credits
 
 `pieces/lily/index.html` is the unmodified original by
