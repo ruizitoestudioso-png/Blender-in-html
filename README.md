@@ -38,6 +38,7 @@ with drag/arrow orbit, zoom and a **Descargar GLB** button.
 | Piece | Path | Notes |
 |-------|------|-------|
 | Guitarra clásica | [`pieces/guitarras/clasica/`](pieces/guitarras/clasica/index.html) | Six strings, slotted headstock, mosaic rosette; opens in points-and-lines mode |
+| Guitarra eléctrica | [`pieces/guitarras/electrica/`](pieces/guitarras/electrica/index.html) | Angular body, amber finish, black pickguard, twin humbuckers; opens in solid mode |
 
 ## Blender pipelines
 
