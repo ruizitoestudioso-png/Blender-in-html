@@ -25,6 +25,7 @@ GLB with the chosen opening.
 |-------|------|-------|
 | Esqueleto | [`pieces/t-rex/esqueleto/`](pieces/t-rex/esqueleto/index.html) | Full skeleton, three-quarter view, adjustable jaw |
 | Animado | [`pieces/t-rex/animado/`](pieces/t-rex/animado/index.html) | Skinned skeleton playing a walk cycle; pause/play; downloads the animated GLB |
+| Cráneo | [`pieces/t-rex/craneo/`](pieces/t-rex/craneo/index.html) | Close-up of the skull with four cervical vertebrae; denser point sampling for the detail |
 
 ## Running
 
