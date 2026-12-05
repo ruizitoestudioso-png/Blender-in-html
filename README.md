@@ -33,16 +33,6 @@ GLB with the chosen opening.
 |----------|------|-------|
 | T. rex walk | [`blender/t-rex-walk/`](blender/t-rex-walk/README.md) | Rigs the skeleton with empties + IK legs and bakes a looping walk to an animated `.glb` and an MP4 preview |
 
-## Running
-
-Open any `index.html` directly in a browser, or serve the folder:
-
-```bash
-python -m http.server 5191
-# → http://localhost:5191/pieces/lily/
-```
-
-Press space to pause the animation.
 
 ### 3D export
 
