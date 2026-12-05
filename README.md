@@ -1,7 +1,7 @@
 # Blender-in-html
 
-Plants (and other things) drawn as WebGL point clouds and glowing line strands —
-each piece is a single, dependency-free HTML file.
+Anyyhing drawn as WebGL point clouds and glowing line strands —
+each piece is a single dependency-free HTML file no MCP needed, it does not does magic but for simple things gets the job done.
 
 ## Gallery
 
