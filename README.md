@@ -3,6 +3,15 @@
 Plants (and other things) drawn as WebGL point clouds and glowing line strands —
 each piece is a single, dependency-free HTML file.
 
+## Gallery
+
+<table>
+<tr><td align="center"><a href="pieces/lily/index.html"><img src="docs/screenshots/lily.jpg" width="280" alt="Lily"></a><br><sub>Lily</sub></td><td align="center"><a href="pieces/tulip/index.html"><img src="docs/screenshots/tulip.jpg" width="280" alt="Tulip"></a><br><sub>Tulip</sub></td><td align="center"><a href="pieces/bonsai/index.html"><img src="docs/screenshots/bonsai.jpg" width="280" alt="Bonsai"></a><br><sub>Bonsai</sub></td></tr>
+<tr><td align="center"><a href="pieces/herbario/index.html"><img src="docs/screenshots/herbario.jpg" width="280" alt="Herbario de luz"></a><br><sub>Herbario de luz</sub></td><td align="center"><a href="pieces/t-rex/esqueleto/index.html"><img src="docs/screenshots/t-rex-esqueleto.jpg" width="280" alt="T. rex · esqueleto"></a><br><sub>T. rex · esqueleto</sub></td><td align="center"><a href="pieces/t-rex/animado/index.html"><img src="docs/screenshots/t-rex-animado.jpg" width="280" alt="T. rex · animado"></a><br><sub>T. rex · animado</sub></td></tr>
+<tr><td align="center"><a href="pieces/t-rex/craneo/index.html"><img src="docs/screenshots/t-rex-craneo.jpg" width="280" alt="T. rex · cráneo"></a><br><sub>T. rex · cráneo</sub></td><td align="center"><a href="pieces/guitarras/clasica/index.html"><img src="docs/screenshots/guitarra-clasica.jpg" width="280" alt="Guitarra clásica"></a><br><sub>Guitarra clásica</sub></td><td align="center"><a href="pieces/guitarras/electrica/index.html"><img src="docs/screenshots/guitarra-electrica.jpg" width="280" alt="Guitarra eléctrica"></a><br><sub>Guitarra eléctrica</sub></td></tr>
+<tr><td align="center"><a href="blender/t-rex-walk/README.md"><img src="docs/screenshots/t-rex-walk-blender.jpg" width="280" alt="T. rex walk · Blender"></a><br><sub>T. rex walk · Blender</sub></td></tr>
+</table>
+
 ## Pieces
 
 | Piece | Path | Notes |
